@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>研究プロジェクト | 村瀬研究室</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <script src="https://unpkg.com/@babel/standalone@7.22.20/babel.min.js"></script>
+  <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
+
+  <style>
+    html { scroll-behavior: smooth; }
+  </style>
+  <link rel="shortcut icon" href="favicon_io/favicon.ico">
+  <link rel="apple-touch-icon" href="favicon_io/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="favicon_io/android-chrome-192x192.png">
+</head>
+<body class="bg-white text-gray-800 font-sans">
+  
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const primaryColor = '#9b0000';
+
+    const IconChevronDown = ({ size, color }) => (<svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>);
+    const IconMenu = ({ size, color }) => (<svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>);
+    const IconClose = ({ size, color }) => (<svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>);
+
+    // research-projects.html と同じスプレッドシート(公開用CSV)を参照
+    // 列: id, title, category, field, collaborator, image, description
+    const PROJECTS_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSbfjZfPsmPBZRIq-pf9xX0smVVqaCb09hIs_LkmqPudla3Np_Go9MQJKDpTyzGn_qCbAsph2BYKrwe/pub?gid=0&single=true&output=csv';
+
+    // --- メインアプリケーション ---
+    function App() {
+      const [isScrolled, setIsScrolled] = useState(false);
+      const [isMenuOpen, setIsMenuOpen] = useState(false);
+      const [project, setProject] = useState(null);
+      const [isLoading, setIsLoading] = useState(true);
+      const [loadError, setLoadError] = useState(false);
+
+      useEffect(() => {
+        const handleScroll = () => {
+          setIsScrolled(window.scrollY > 20);
+        };
+        window.addEventListener('scroll', handleScroll);
+        window.scrollTo(0, 0);
+        return () => window.removeEventListener('scroll', handleScroll);
+      }, []);
+
+      useEffect(() => {
+        const handleResize = () => {
+          if (window.innerWidth >= 768) setIsMenuOpen(false);
+        };
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+      }, []);
+
+      useEffect(() => {
+        const id = new URLSearchParams(window.location.search).get('id');
+        Papa.parse(PROJECTS_SHEET_URL, {
+          download: true,
+          header: true,
+          skipEmptyLines: true,
+          complete: (results) => {
+            const rows = results.data || [];
+            const found = rows.find((p) => String(p.id).trim() === String(id).trim());
+            setProject(found || null);
+            setIsLoading(false);
+          },
+          error: () => {
+            setLoadError(true);
+            setIsLoading(false);
+          },
+        });
+      }, []);
+
+      const currentPage = 'research-projects';
+
+      const navigateTo = (url) => {
+        window.location.href = url;
+      };
+
+      return (
+        <div className="font-sans text-gray-800 bg-white min-h-screen flex flex-col relative">
+
+          {/* Header */}
+          <nav
+            id="navbar"
+            className={`fixed w-full z-50 transition-all duration-500 px-6 ${
+              isScrolled
+                ? 'bg-white py-4 shadow-md'
+                : 'bg-white/90 backdrop-blur-sm py-6 border-b border-gray-100'
+            }`}
+          >
+            <div className="max-w-7xl mx-auto flex justify-between items-center">
+              <div
+                className="flex items-center gap-3 cursor-pointer"
+                onClick={() => navigateTo('index.html')}
+              >
+                <img
+                  src="imgs/favicon.jpg"
+                  alt="Logo"
+                  className="w-12 h-12 rounded-full bg-white shadow-sm border border-slate-100"
+                />
+                <div className="flex flex-col leading-none">
+                  <span className="font-bold text-xl tracking-tight text-gray-900">村瀬研究室</span>
+                  <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-gray-500 mt-1">Waseda.soc</span>
+                </div>
+              </div>
+
+              <div className="hidden md:flex items-center gap-10 relative h-full">
+                <button onClick={() => navigateTo('about.html')} className={`text-sm font-bold tracking-widest transition-colors py-2 ${currentPage === 'about' ? 'text-[#9b0000]' : 'text-gray-500 hover:text-[#9b0000]'}`}>
+                  About
+                </button>
+                <button onClick={() => navigateTo('news.html')} className={`text-sm font-bold tracking-widest transition-colors py-2 ${currentPage === 'news' ? 'text-[#9b0000]' : 'text-gray-500 hover:text-[#9b0000]'}`}>
+                  ニュース
+                </button>
+
+                <div className="relative group h-full flex items-center">
+                  <button className={`flex items-center gap-1 text-sm font-bold tracking-widest transition-colors py-2 ${currentPage === 'research' || currentPage === 'research-projects' ? 'text-[#9b0000]' : 'text-gray-500 hover:text-[#9b0000]'}`}>
+                    Research
+                    <IconChevronDown size={14} color="currentColor" />
+                  </button>
+                  <div className="absolute top-full left-1/2 -translate-x-1/2 pt-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                    <div className="bg-white border border-gray-100 shadow-xl rounded-md overflow-hidden w-56">
+                      <button onClick={() => navigateTo('research.html')} className="w-full text-left px-5 py-3 text-sm text-gray-700 hover:bg-gray-50 hover:text-[#9b0000] border-b border-gray-100 transition-colors">
+                        研究領域
+                      </button>
+                      <button onClick={() => navigateTo('research-projects.html')} className="w-full text-left px-5 py-3 text-sm text-gray-700 hover:bg-gray-50 hover:text-[#9b0000] transition-colors">
+                        学術的研究プロジェクト
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <button onClick={() => navigateTo('corporate.html')} className={`text-sm font-bold tracking-widest transition-colors py-2 ${currentPage === 'corporate' ? 'text-[#9b0000]' : 'text-gray-500 hover:text-[#9b0000]'}`}>
+                  社会連携
+                </button>
+                <button onClick={() => navigateTo('people.html')} className={`text-sm font-bold tracking-widest transition-colors py-2 ${currentPage === 'people' ? 'text-[#9b0000]' : 'text-gray-500 hover:text-[#9b0000]'}`}>
+                  メンバー
+                </button>
+
+                <button
+                  onClick={() => navigateTo('students.html')}
+                  className="px-5 py-2 rounded-full text-xs font-bold tracking-widest transition-all shadow-md bg-[#9b0000] text-white hover:bg-red-900 ml-2"
+                >
+                  学生募集
+                </button>
+              </div>
+
+              {/* ハンバーガーボタン(モバイルのみ表示) */}
+              <button
+                className="md:hidden flex items-center justify-center w-10 h-10 text-gray-700"
+                onClick={() => setIsMenuOpen((prev) => !prev)}
+                aria-label="メニューを開閉する"
+              >
+                {isMenuOpen ? <IconClose size={26} color="#374151" /> : <IconMenu size={26} color="#374151" />}
+              </button>
+            </div>
+
+            {/* モバイルメニュー(開閉式) */}
+            {isMenuOpen && (
+              <div className="md:hidden max-w-7xl mx-auto mt-4 pb-4 border-t border-gray-100">
+                <div className="flex flex-col pt-4 gap-1">
+                  <button onClick={() => { setIsMenuOpen(false); navigateTo('about.html'); }} className={`text-left text-sm font-bold tracking-widest py-3 px-2 ${currentPage === 'about' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'}`}>
+                    About
+                  </button>
+                  <button onClick={() => { setIsMenuOpen(false); navigateTo('news.html'); }} className={`text-left text-sm font-bold tracking-widest py-3 px-2 ${currentPage === 'news' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'}`}>
+                    ニュース
+                  </button>
+
+                  <div className="text-xs font-bold tracking-widest text-gray-400 pt-2 pb-1 px-2 uppercase">Research</div>
+                  <button onClick={() => { setIsMenuOpen(false); navigateTo('research.html'); }} className={`text-left text-sm font-bold tracking-widest py-2 px-4 ${currentPage === 'research' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'}`}>
+                    研究領域
+                  </button>
+                  <button onClick={() => { setIsMenuOpen(false); navigateTo('research-projects.html'); }} className={`text-left text-sm font-bold tracking-widest py-2 px-4 mb-1 ${currentPage === 'research-projects' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'}`}>
+                    学術的研究プロジェクト
+                  </button>
+
+                  <button onClick={() => { setIsMenuOpen(false); navigateTo('corporate.html'); }} className={`text-left text-sm font-bold tracking-widest py-3 px-2 ${currentPage === 'corporate' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'}`}>
+                    社会連携
+                  </button>
+                  <button onClick={() => { setIsMenuOpen(false); navigateTo('people.html'); }} className={`text-left text-sm font-bold tracking-widest py-3 px-2 ${currentPage === 'people' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'}`}>
+                    メンバー
+                  </button>
+
+                  <button
+                    onClick={() => { setIsMenuOpen(false); navigateTo('students.html'); }}
+                    className="mt-2 px-5 py-3 rounded-full text-xs font-bold tracking-widest text-center shadow-md bg-[#9b0000] text-white hover:bg-red-900"
+                  >
+                    学生募集
+                  </button>
+                </div>
+              </div>
+            )}
+          </nav>
+
+          {/* メインコンテンツ: プロジェクト詳細 */}
+          <main className="pt-32 pb-24 px-4 max-w-3xl mx-auto flex-grow w-full">
+            <a href="research-projects.html" className="text-sm font-bold hover:underline inline-flex items-center gap-1 mb-10" style={{ color: primaryColor }}>
+              &larr; 研究プロジェクト一覧に戻る
+            </a>
+
+            {isLoading && (
+              <div className="py-16 text-center text-sm text-gray-400">読み込み中です...</div>
+            )}
+
+            {!isLoading && loadError && (
+              <div className="px-6 py-10 text-center text-sm text-red-600 border border-red-200 bg-red-50">
+                プロジェクト情報の読み込みに失敗しました。時間をおいて再度お試しください。
+              </div>
+            )}
+
+            {!isLoading && !loadError && !project && (
+              <div className="px-6 py-10 text-center text-sm text-gray-400">
+                指定されたプロジェクトが見つかりませんでした。
+              </div>
+            )}
+
+            {!isLoading && !loadError && project && (
+              <div>
+                <div className="relative w-full h-64 md:h-80 bg-gray-100 border border-gray-200 overflow-hidden mb-6">
+                  {project.image ? (
+                    <img src={project.image} alt={project.title} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-gray-400 text-sm px-4 text-center">
+                      ここに{project.title}の画像が入ります
+                    </div>
+                  )}
+                  <div className="absolute bottom-3 right-3 bg-white px-4 py-2 shadow-sm">
+                    <span className="font-bold text-sm text-gray-800">{project.collaborator}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 mb-4">
+                  <span className="text-xs font-bold text-white px-3 py-1 rounded-full bg-gray-900">
+                    {project.category}
+                  </span>
+                  <span className="text-xs text-gray-300">|</span>
+                  <span className="text-xs text-gray-500">{project.field}</span>
+                </div>
+
+                <h1 className="text-2xl md:text-3xl font-serif font-bold text-gray-900 mb-3 leading-relaxed">
+                  {project.title}
+                </h1>
+                <p className="text-sm text-gray-500 mb-8">Collaborator：{project.collaborator}</p>
+
+                <p className="text-gray-700 leading-relaxed">{project.description}</p>
+              </div>
+            )}
+          </main>
+
+          {/* Footer */}
+          <footer className="py-8 border-t border-gray-200 px-4 bg-white mt-auto w-full">
+            <div className="max-w-6xl mx-auto text-center md:text-left">
+              <p className="text-sm text-gray-400">© 2026 Murase Seminar, Waseda University.</p>
+            </div>
+          </footer>
+
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

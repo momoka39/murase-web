@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>People | 村瀬研究室</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <script src="https://unpkg.com/@babel/standalone@7.22.20/babel.min.js"></script>
+  <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
+
+  <style>
+    html { scroll-behavior: smooth; }
+  </style>
+  <link rel="shortcut icon" href="favicon_io/favicon.ico">
+  <link rel="apple-touch-icon" href="favicon_io/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="favicon_io/android-chrome-192x192.png">
+
+</head>
+<body class="bg-white text-gray-800 font-sans">
+  
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const primaryColor = '#9b0000';
+
+    const IconChevronDown = ({ size, color }) => (<svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>);
+
+    // --- アイコンコンポーネント ---
+    const IconMenu = ({ size, color }) => (<svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>);
+    const IconClose = ({ size, color }) => (<svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>);
+    const IconPersonPlaceholder = ({ size, color }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill={color}>
+        <circle cx="12" cy="8" r="4.2" />
+        <path d="M4 21c0-4.7 3.6-8.5 8-8.5s8 3.8 8 8.5" />
+      </svg>
+    );
+    const IconXLogo = ({ size, color }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill={color}>
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231z" />
+      </svg>
+    );
+    const IconGithubLogo = ({ size, color }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill={color}>
+        <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.093.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.833.092-.647.35-1.088.636-1.339-2.221-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.026 2.747-1.026.546 1.378.203 2.397.1 2.65.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.31.678.92.678 1.855 0 1.338-.012 2.419-.012 2.749 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
+      </svg>
+    );
+    const IconLink = ({ size, color }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+      </svg>
+    );
+
+    // --- メンバーを管理しているスプレッドシート(公開用CSV) ---
+    // 列: type(professor/phd/master/obog), name, enName, year, area, photo, xUrl, githubUrl, websiteUrl, company, affiliation, bio, profile
+    // professorのbio列 = 教員の紹介文 / phd・masterのbio列 = 研究内容の説明文
+    // profile列(phd・masterのみ) = プロフィール(経歴)。1行につき1項目、Alt+Enterで改行して複数行入力
+    // ここに1行追加するだけで、このページに反映されます。
+    const PEOPLE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSMGFCBuG7rDVACchRPkmlHXAdUXZsst_sq-rQcpy4JoYjdeMpdyIkt07_6s2_muif9NW_FFmpMny3H/pub?gid=0&single=true&output=csv';
+
+    // --- UIコンポーネント ---
+    // 写真(person.photo)があればそれを表示。読み込みに失敗、または未設定の場合は人物シルエットのプレースホルダーを表示。
+    const PersonCard = ({ person, onClick }) => {
+      const [imgError, setImgError] = useState(false);
+      const showPhoto = person.photo && !imgError;
+      const hasSocial = person.websiteUrl || person.xUrl || person.githubUrl;
+
+      return (
+        <div onClick={onClick} className="cursor-pointer group">
+          <div className="w-full max-w-[200px] aspect-[4/5] bg-gray-100 overflow-hidden mb-4 mx-auto">
+            {showPhoto ? (
+              <img
+                src={person.photo}
+                alt={person.name}
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                onError={() => setImgError(true)}
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                <IconPersonPlaceholder size={72} color="#9ca3af" />
+              </div>
+            )}
+          </div>
+          <h4 className="text-lg font-bold text-gray-900 mb-1 group-hover:text-[#9b0000] transition-colors">
+            {person.name}
+          </h4>
+          <p className="text-sm mb-3" style={{ color: primaryColor }}>{person.year}</p>
+
+          {hasSocial && (
+            <div className="flex gap-2">
+              {person.websiteUrl && (
+                <a
+                  href={person.websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-8 h-8 rounded-full bg-gray-900 flex items-center justify-center hover:bg-gray-700 transition-colors"
+                >
+                  <IconLink size={14} color="#ffffff" />
+                </a>
+              )}
+              {person.xUrl && (
+                <a
+                  href={person.xUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-8 h-8 rounded-full bg-gray-900 flex items-center justify-center hover:bg-gray-700 transition-colors"
+                >
+                  <IconXLogo size={13} color="#ffffff" />
+                </a>
+              )}
+              {person.githubUrl && (
+                <a
+                  href={person.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-8 h-8 rounded-full bg-gray-900 flex items-center justify-center hover:bg-gray-700 transition-colors"
+                >
+                  <IconGithubLogo size={15} color="#ffffff" />
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // --- メインアプリケーション (People専用) ---
+    function App() {
+      const [isScrolled, setIsScrolled] = useState(false);
+      const [isMenuOpen, setIsMenuOpen] = useState(false);
+      const [selectedPerson, setSelectedPerson] = useState(null);
+      const [peopleRows, setPeopleRows] = useState([]);
+      const [isLoading, setIsLoading] = useState(true);
+      const [loadError, setLoadError] = useState(false);
+
+      useEffect(() => {
+        const handleScroll = () => {
+          setIsScrolled(window.scrollY > 20);
+        };
+        window.addEventListener('scroll', handleScroll);
+        return () => window.removeEventListener('scroll', handleScroll);
+      }, []);
+
+      useEffect(() => {
+        const handleResize = () => {
+          if (window.innerWidth >= 768) setIsMenuOpen(false);
+        };
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+      }, []);
+
+      useEffect(() => {
+        Papa.parse(PEOPLE_SHEET_URL, {
+          download: true,
+          header: true,
+          skipEmptyLines: true,
+          complete: (results) => {
+            setPeopleRows(results.data || []);
+            setIsLoading(false);
+          },
+          error: () => {
+            setLoadError(true);
+            setIsLoading(false);
+          },
+        });
+      }, []);
+
+      const professor = peopleRows.find((r) => r.type === 'professor');
+      const phdList = peopleRows.filter((r) => r.type === 'phd');
+      const mastersList = peopleRows.filter((r) => r.type === 'master');
+      const obogList = peopleRows.filter((r) => r.type === 'obog');
+
+      const currentPage = 'people';
+
+      const navigateTo = (url) => {
+        window.location.href = url;
+      };
+
+      return (
+        <div className="font-sans text-gray-800 bg-white min-h-screen flex flex-col">
+          
+          {/* Header */}
+          <nav 
+            id="navbar" 
+            className={`fixed w-full z-50 transition-all duration-500 px-6 ${
+              isScrolled 
+                ? 'bg-white py-4 shadow-md' 
+                : 'bg-white/90 backdrop-blur-sm py-6 border-b border-gray-100'
+            }`}
+          >
+            <div className="max-w-7xl mx-auto flex justify-between items-center">
+              <div 
+                className="flex items-center gap-3 cursor-pointer"
+                onClick={() => navigateTo('index.html')}
+              >
+                <img 
+                  src="imgs/favicon.jpg" 
+                  alt="Logo" 
+                  className="w-12 h-12 rounded-full bg-white shadow-sm border border-slate-100" 
+                />
+                <div className="flex flex-col leading-none">
+                  <span className="font-bold text-xl tracking-tight text-gray-900">
+                    村瀬研究室
+                  </span>
+                  <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-gray-500 mt-1">
+                    Waseda.soc
+                  </span>
+                </div>    
+              </div>
+              
+              <div className="hidden md:flex items-center gap-10 relative h-full">
+                <button onClick={() => navigateTo('about.html')} className={`text-sm font-bold tracking-widest transition-colors py-2 ${currentPage === 'about' ? 'text-[#9b0000]' : 'text-gray-500 hover:text-[#9b0000]'}`}>
+                  About
+                </button>
+                <button onClick={() => navigateTo('news.html')} className={`text-sm font-bold tracking-widest transition-colors py-2 ${currentPage === 'news' ? 'text-[#9b0000]' : 'text-gray-500 hover:text-[#9b0000]'}`}>
+                  ニュース
+                </button>
+
+                <div className="relative group h-full flex items-center">
+                  <button className={`flex items-center gap-1 text-sm font-bold tracking-widest transition-colors py-2 ${currentPage === 'research' || currentPage === 'research-projects' ? 'text-[#9b0000]' : 'text-gray-500 hover:text-[#9b0000]'}`}>
+                    Research
+                    <IconChevronDown size={14} color="currentColor" />
+                  </button>
+                  <div className="absolute top-full left-1/2 -translate-x-1/2 pt-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                    <div className="bg-white border border-gray-100 shadow-xl rounded-md overflow-hidden w-56">
+                      <button onClick={() => navigateTo('research.html')} className="w-full text-left px-5 py-3 text-sm text-gray-700 hover:bg-gray-50 hover:text-[#9b0000] border-b border-gray-100 transition-colors">
+                        研究領域
+                      </button>
+                      <button onClick={() => navigateTo('research-projects.html')} className="w-full text-left px-5 py-3 text-sm text-gray-700 hover:bg-gray-50 hover:text-[#9b0000] transition-colors">
+                        学術的研究プロジェクト
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <button onClick={() => navigateTo('corporate.html')} className={`text-sm font-bold tracking-widest transition-colors py-2 ${currentPage === 'corporate' ? 'text-[#9b0000]' : 'text-gray-500 hover:text-[#9b0000]'}`}>
+                  社会連携
+                </button>
+                <button onClick={() => navigateTo('people.html')} className={`text-sm font-bold tracking-widest transition-colors py-2 ${currentPage === 'people' ? 'text-[#9b0000]' : 'text-gray-500 hover:text-[#9b0000]'}`}>
+                  メンバー
+                </button>
+
+                <button 
+                  onClick={() => navigateTo('students.html')}
+                  className="px-5 py-2 rounded-full text-xs font-bold tracking-widest transition-all shadow-md bg-[#9b0000] text-white hover:bg-red-900 ml-2"
+                >
+                  学生募集
+                </button>
+              </div>
+
+              {/* ハンバーガーボタン(モバイルのみ表示) */}
+              <button
+                className="md:hidden flex items-center justify-center w-10 h-10 text-gray-700"
+                onClick={() => setIsMenuOpen((prev) => !prev)}
+                aria-label="メニューを開閉する"
+              >
+                {isMenuOpen ? <IconClose size={26} color="#374151" /> : <IconMenu size={26} color="#374151" />}
+              </button>
+            </div>
+
+            {/* モバイルメニュー(開閉式) */}
+            {isMenuOpen && (
+              <div className="md:hidden max-w-7xl mx-auto mt-4 pb-4 border-t border-gray-100">
+                <div className="flex flex-col pt-4 gap-1">
+                  <button onClick={() => { setIsMenuOpen(false); navigateTo('about.html'); }} className={`text-left text-sm font-bold tracking-widest py-3 px-2 ${currentPage === 'about' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'}`}>
+                    About
+                  </button>
+                  <button onClick={() => { setIsMenuOpen(false); navigateTo('news.html'); }} className={`text-left text-sm font-bold tracking-widest py-3 px-2 ${currentPage === 'news' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'}`}>
+                    ニュース
+                  </button>
+
+                  <div className="text-xs font-bold tracking-widest text-gray-400 pt-2 pb-1 px-2 uppercase">Research</div>
+                  <button onClick={() => { setIsMenuOpen(false); navigateTo('research.html'); }} className={`text-left text-sm font-bold tracking-widest py-2 px-4 ${currentPage === 'research' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'}`}>
+                    研究領域
+                  </button>
+                  <button onClick={() => { setIsMenuOpen(false); navigateTo('research-projects.html'); }} className={`text-left text-sm font-bold tracking-widest py-2 px-4 mb-1 ${currentPage === 'research-projects' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'}`}>
+                    学術的研究プロジェクト
+                  </button>
+
+                  <button onClick={() => { setIsMenuOpen(false); navigateTo('corporate.html'); }} className={`text-left text-sm font-bold tracking-widest py-3 px-2 ${currentPage === 'corporate' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'}`}>
+                    社会連携
+                  </button>
+                  <button onClick={() => { setIsMenuOpen(false); navigateTo('people.html'); }} className={`text-left text-sm font-bold tracking-widest py-3 px-2 ${currentPage === 'people' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'}`}>
+                    メンバー
+                  </button>
+
+                  <button
+                    onClick={() => { setIsMenuOpen(false); navigateTo('students.html'); }}
+                    className="mt-2 px-5 py-3 rounded-full text-xs font-bold tracking-widest text-center shadow-md bg-[#9b0000] text-white hover:bg-red-900"
+                  >
+                    学生募集
+                  </button>
+                </div>
+              </div>
+            )}
+          </nav>
+
+          {/* メインコンテンツ: People 一覧 */}
+          <main className="pt-32 pb-24 px-4 max-w-6xl mx-auto flex-grow w-full">
+            <h2 className="text-5xl font-serif text-gray-900 mb-16 tracking-tight">People</h2>
+
+            {isLoading && (
+              <div className="py-20 text-center text-sm text-gray-400">読み込み中です...</div>
+            )}
+
+            {!isLoading && loadError && (
+              <div className="px-6 py-10 text-center text-sm text-red-600 border border-red-200 bg-red-50">
+                メンバー情報の読み込みに失敗しました。時間をおいて再度お試しください。
+              </div>
+            )}
+
+            {!isLoading && !loadError && (
+            <div className="space-y-20">
+
+              {/* Professor: シンプルなラベル形式のプロフィール */}
+              {professor && (
+              <div>
+                <h3 className="text-[14px] font-bold text-gray-400 tracking-widest mb-6 pb-3 border-b border-gray-100">
+                  Professor
+                </h3>
+
+                <div className="bg-white border border-gray-200 shadow-sm rounded-2xl p-8 md:p-10">
+                  <div className="flex flex-col md:flex-row gap-10">
+                    
+                    <img
+                      src={professor.photo}
+                      alt={professor.enName}
+                      className="w-40 h-48 md:w-48 md:h-56 object-cover rounded-xl flex-shrink-0 mx-auto md:mx-0"
+                    />
+
+                    <div className="flex-1">
+                      <h4 className="text-3xl font-bold text-gray-900 mb-1">{professor.name}</h4>
+                      <p className="text-sm text-gray-400 mb-8">{professor.enName}</p>
+
+                      <h5 className="text-xl font-bold text-gray-900 pb-3 border-b border-gray-200 mb-5">
+                        プロフィール
+                      </h5>
+
+                      <div className="mb-6">
+                        <p className="text-sm font-bold text-gray-500 mb-1">役職／所属：</p>
+                        <p className="text-gray-800 leading-relaxed">{professor.affiliation}</p>
+                      </div>
+
+                      <div>
+                        <p className="text-sm font-bold text-gray-500 mb-1">バイオ：</p>
+                        <p className="text-gray-700 leading-relaxed text-sm">{professor.bio}</p>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+              )}
+
+              {/* PhD Students */}
+              <div>
+                <h3 className="text-[14px] font-bold text-gray-400 tracking-widest mb-6 pb-3 border-b border-gray-100">
+                  博士課程学生 / PhD Students
+                </h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-10">
+                  {phdList.map((person, i) => (
+                    <PersonCard key={i} person={person} onClick={() => setSelectedPerson(person)} />
+                  ))}
+                </div>
+              </div>
+
+              {/* Master's Students */}
+              <div>
+                <h3 className="text-[14px] font-bold text-gray-400 tracking-widest mb-6 pb-3 border-b border-gray-100">
+                  修士学生 / Master's Students
+                </h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-10">
+                  {mastersList.map((person, i) => (
+                    <PersonCard key={i} person={person} onClick={() => setSelectedPerson(person)} />
+                  ))}
+                </div>
+              </div>
+
+              {/* OB/OG */}
+              <div>
+                <h3 className="text-[14px] font-bold text-gray-400 tracking-widest mb-6 pb-3 border-b border-gray-100">
+                  OB / OG
+                </h3>
+                <div className="bg-white border border-gray-100 divide-y divide-gray-100">
+                  {obogList.map((person, i) => (
+                    <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-6 py-4">
+                      <div className="flex items-baseline gap-3">
+                        <span className="font-bold text-gray-900">{person.name}</span>
+                        <span className="text-xs text-gray-400">{person.enName} ・ {person.year}</span>
+                      </div>
+                      <div className="text-sm text-gray-600">
+                        {person.websiteUrl ? (
+                          <a
+                            href={person.websiteUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-bold hover:underline"
+                            style={{ color: primaryColor }}
+                          >
+                            {person.company}
+                          </a>
+                        ) : (
+                          person.company
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+            </div>
+            )}
+          </main>
+
+          {/* 詳細表示用 モーダルウィンドウ(PhD/修士カード用) */}
+          {selectedPerson && (
+            <div 
+              className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/30 backdrop-blur-[2px] transition-opacity duration-300"
+              onClick={() => setSelectedPerson(null)}
+            >
+              <div 
+                className="bg-white w-full max-w-lg rounded-xl shadow-2xl overflow-hidden max-h-[85vh] overflow-y-auto transform transition-all duration-300 scale-100 border border-gray-100 relative"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button 
+                  onClick={() => setSelectedPerson(null)}
+                  className="absolute top-4 right-4 z-10 bg-white/90 hover:bg-white text-gray-600 w-8 h-8 rounded-full flex items-center justify-center text-xl shadow-sm"
+                >
+                  &times;
+                </button>
+
+                {/* 写真(カードと同じ画像・読み込み失敗時はシルエットにフォールバック) */}
+                <div className="pt-8 px-8 flex justify-center">
+                  <div className="w-36 h-44 sm:w-40 sm:h-48 bg-gray-100 relative flex-shrink-0 overflow-hidden rounded-lg border border-gray-100">
+                    <img
+                      src={selectedPerson.photo}
+                      alt={selectedPerson.name}
+                      className="w-full h-full object-cover"
+                      onError={(e) => { e.target.style.display = 'none'; e.target.nextElementSibling.style.display = 'flex'; }}
+                    />
+                    <div className="w-full h-full hidden absolute inset-0 items-center justify-center bg-gray-100">
+                      <IconPersonPlaceholder size={56} color="#9ca3af" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-8">
+                  <span className="text-[10px] font-bold tracking-widest px-2 py-0.5 rounded uppercase" style={{ backgroundColor: '#fdecec', color: primaryColor }}>
+                    {selectedPerson.year}
+                  </span>
+                  <h3 className="text-2xl font-bold text-gray-900 mt-2 leading-tight">{selectedPerson.name}</h3>
+                  <p className="text-sm text-gray-400 mb-8">{selectedPerson.enName}</p>
+
+                  {/* プロフィール(経歴) */}
+                  {selectedPerson.profile && (
+                    <div className="mb-8">
+                      <h4 className="text-lg font-bold text-gray-900 pb-2 border-b border-gray-200 mb-3">
+                        プロフィール
+                      </h4>
+                      <div className="space-y-1.5">
+                        {selectedPerson.profile.split('\n').filter((l) => l.trim() !== '').map((line, i) => (
+                          <p key={i} className="text-sm text-gray-700 leading-relaxed">{line.trim()}</p>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 研究内容 */}
+                  {(selectedPerson.bio || selectedPerson.area) && (
+                    <div>
+                      <h4 className="text-lg font-bold text-gray-900 pb-2 border-b border-gray-200 mb-3">
+                        研究内容
+                      </h4>
+                      <p className="text-sm text-gray-700 leading-relaxed">
+                        {selectedPerson.bio || selectedPerson.area}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Footer */}
+          <footer className="py-8 border-t border-gray-200 px-4 bg-white mt-auto w-full">
+            <div className="max-w-6xl mx-auto text-center md:text-left">
+              <p className="text-sm text-gray-400">
+                © 2026 Murase Seminar, Waseda University.
+              </p>
+            </div>
+          </footer>
+
+        </div>
+      );
+    }
+
+    // --- レンダリング実行 ---
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

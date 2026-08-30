@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>News | 村瀬研究室</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <script src="https://unpkg.com/@babel/standalone@7.22.20/babel.min.js"></script>
+  <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
+
+  <style>
+    html { scroll-behavior: smooth; }
+  </style>
+  <link rel="shortcut icon" href="favicon_io/favicon.ico">
+  <link rel="apple-touch-icon" href="favicon_io/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="favicon_io/android-chrome-192x192.png">
+</head>
+<body class="bg-white text-gray-800 font-sans">
+  
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const primaryColor = '#9b0000';
+
+    // --- ニュースを管理しているスプレッドシート(公開用CSV) ---
+    // 列: id, date, tag, title, body
+    // ここにニュースを1行追加するだけで、一覧・記事ページの両方に反映されます。
+    const NEWS_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRLnDoCgfX0onfF1TQlCOYjswTco21P7yAOD1f0y9eumCq2atlANo9pDNpUz9SHnqSp7fZo4IFvb0N9/pub?gid=0&single=true&output=csv';
+
+    const parseNewsDate = (dateStr) => new Date((dateStr || '').replace(/\./g, '-'));
+
+    const PAGE_SIZE = 10;
+
+    // ページ番号の一覧を作る(多い場合は「...」で省略)
+    function getPageNumbers(current, total) {
+      const pages = [];
+      for (let i = 1; i <= total; i++) {
+        if (i === 1 || i === total || (i >= current - 1 && i <= current + 1)) {
+          pages.push(i);
+        } else if (pages[pages.length - 1] !== '...') {
+          pages.push('...');
+        }
+      }
+      return pages;
+    }
+
+    const newsTagColor = {
+      '論文': 'bg-gray-700',
+      'お知らせ': 'bg-blue-700',
+      'イベント': 'bg-emerald-700',
+      '受賞': 'bg-amber-600',
+    };
+
+    const IconMenu = ({ size, color }) => (<svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>);
+    const IconClose = ({ size, color }) => (<svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>);
+
+    // --- メインアプリケーション ---
+    function App() {
+      const [isScrolled, setIsScrolled] = useState(false);
+      const [isMenuOpen, setIsMenuOpen] = useState(false);
+      const [activeCategory, setActiveCategory] = useState('すべて');
+      const [currentPage, setCurrentPage] = useState(1);
+      const [newsData, setNewsData] = useState([]);
+      const [isLoading, setIsLoading] = useState(true);
+      const [loadError, setLoadError] = useState(false);
+
+      useEffect(() => {
+        const handleScroll = () => {
+          setIsScrolled(window.scrollY > 20);
+        };
+        window.addEventListener('scroll', handleScroll);
+        window.scrollTo(0, 0);
+        return () => window.removeEventListener('scroll', handleScroll);
+      }, []);
+
+      useEffect(() => {
+        const handleResize = () => {
+          if (window.innerWidth >= 768) setIsMenuOpen(false);
+        };
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+      }, []);
+
+      useEffect(() => {
+        Papa.parse(NEWS_SHEET_URL, {
+          download: true,
+          header: true,
+          skipEmptyLines: true,
+          complete: (results) => {
+            const rows = (results.data || [])
+              .filter((row) => row.title)
+              .sort((a, b) => parseNewsDate(b.date) - parseNewsDate(a.date));
+            setNewsData(rows);
+            setIsLoading(false);
+          },
+          error: () => {
+            setLoadError(true);
+            setIsLoading(false);
+          },
+        });
+      }, []);
+
+      const navigateTo = (url) => {
+        window.location.href = url;
+      };
+
+      const navLinks = [
+        { id: 'about', label: 'About', url: 'about.html' },
+        { id: 'news', label: 'ニュース', url: '#' },
+        { id: 'research', label: 'Research', url: 'research.html' },
+        { id: 'corporate', label: '社会連携', url: 'corporate.html' },
+        { id: 'people', label: 'メンバー', url: 'people.html' },
+      ];
+
+      const categories = ['すべて', ...Array.from(new Set(newsData.map((n) => n.tag))).filter(Boolean)];
+
+      const filteredNews = activeCategory === 'すべて'
+        ? newsData
+        : newsData.filter((item) => item.tag === activeCategory);
+
+      const totalPages = Math.max(1, Math.ceil(filteredNews.length / PAGE_SIZE));
+      const pagedNews = filteredNews.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+      const handleCategoryClick = (cat) => {
+        setActiveCategory(cat);
+        setCurrentPage(1); // カテゴリを変えたら1ページ目に戻す
+      };
+
+      return (
+        <div className="font-sans text-gray-800 bg-white min-h-screen flex flex-col">
+
+          {/* Header */}
+          <nav
+            id="navbar"
+            className={`fixed w-full z-50 transition-all duration-500 px-6 ${
+              isScrolled
+                ? 'bg-white py-4 shadow-md'
+                : 'bg-white/90 backdrop-blur-sm py-6 border-b border-gray-100'
+            }`}
+          >
+            <div className="max-w-7xl mx-auto flex justify-between items-center">
+              <div
+                className="flex items-center gap-3 cursor-pointer"
+                onClick={() => navigateTo('index.html')}
+              >
+                <img
+                  src="imgs/favicon.jpg"
+                  alt="Logo"
+                  className="w-12 h-12 rounded-full bg-white shadow-sm border border-slate-100"
+                />
+                <div className="flex flex-col leading-none">
+                  <span className="font-bold text-xl tracking-tight text-gray-900">村瀬研究室</span>
+                  <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-gray-500 mt-1">Waseda.soc</span>
+                </div>
+              </div>
+
+              <div className="hidden md:flex items-center gap-10 relative h-full">
+                {navLinks.map((link) => (
+                  <button
+                    key={link.id}
+                    onClick={() => navigateTo(link.url)}
+                    className={`text-sm font-bold tracking-widest transition-colors py-2 ${
+                      link.id === 'news' ? 'text-[#9b0000]' : 'text-gray-500 hover:text-[#9b0000]'
+                    }`}
+                  >
+                    {link.label}
+                  </button>
+                ))}
+                <button
+                  onClick={() => navigateTo('students.html')}
+                  className="px-5 py-2 rounded-full text-xs font-bold tracking-widest transition-all shadow-md bg-[#9b0000] text-white hover:bg-red-900 ml-2"
+                >
+                  学生募集
+                </button>
+              </div>
+
+              {/* ハンバーガーボタン(モバイルのみ表示) */}
+              <button
+                className="md:hidden flex items-center justify-center w-10 h-10 text-gray-700"
+                onClick={() => setIsMenuOpen((prev) => !prev)}
+                aria-label="メニューを開閉する"
+              >
+                {isMenuOpen ? <IconClose size={26} color="#374151" /> : <IconMenu size={26} color="#374151" />}
+              </button>
+            </div>
+
+            {/* モバイルメニュー(開閉式) */}
+            {isMenuOpen && (
+              <div className="md:hidden max-w-7xl mx-auto mt-4 pb-4 border-t border-gray-100">
+                <div className="flex flex-col pt-4 gap-1">
+                  {navLinks.map((link) => (
+                    <button
+                      key={link.id}
+                      onClick={() => { setIsMenuOpen(false); navigateTo(link.url); }}
+                      className={`text-left text-sm font-bold tracking-widest py-3 px-2 ${
+                        link.id === 'news' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'
+                      }`}
+                    >
+                      {link.label}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => { setIsMenuOpen(false); navigateTo('students.html'); }}
+                    className="mt-2 px-5 py-3 rounded-full text-xs font-bold tracking-widest text-center shadow-md bg-[#9b0000] text-white hover:bg-red-900"
+                  >
+                    学生募集
+                  </button>
+                </div>
+              </div>
+            )}
+          </nav>
+
+          {/* メインコンテンツ */}
+          <main className="pt-32 pb-24 px-4 max-w-5xl mx-auto flex-grow w-full">
+            <p className="text-sm font-bold tracking-widest uppercase mb-3" style={{ color: primaryColor }}>Latest Updates</p>
+            <h2 className="text-4xl font-serif text-gray-900 mb-10">News</h2>
+
+            {loadError && (
+              <div className="px-6 py-10 text-center text-sm text-red-600 border border-red-200 bg-red-50 mb-8">
+                ニュースの読み込みに失敗しました。時間をおいて再度お試しください。
+              </div>
+            )}
+
+            {!loadError && (
+              <React.Fragment>
+                {/* カテゴリフィルタ */}
+                <div className="flex flex-wrap gap-2 mb-8">
+                  {categories.map((cat) => (
+                    <button
+                      key={cat}
+                      onClick={() => handleCategoryClick(cat)}
+                      className={`px-4 py-2 text-xs font-bold tracking-wide border transition-colors ${
+                        activeCategory === cat
+                          ? 'bg-[#9b0000] text-white border-[#9b0000]'
+                          : 'bg-white text-gray-500 border-gray-200 hover:border-[#9b0000] hover:text-[#9b0000]'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+
+                {isLoading ? (
+                  <div className="px-6 py-16 text-center text-sm text-gray-400">読み込み中です...</div>
+                ) : (
+                  <div className="bg-white border border-gray-200 divide-y divide-gray-100">
+                    {pagedNews.map((item, index) => (
+                      <a
+                        key={index}
+                        href={`article.html?id=${encodeURIComponent(item.id)}`}
+                        className="group flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6 px-6 py-5 hover:bg-gray-50 transition-colors"
+                      >
+                        <span className="text-xs text-gray-400 font-mono w-24 flex-shrink-0">{item.date}</span>
+                        <span className={`text-[10px] font-bold text-white px-2 py-1 w-16 text-center flex-shrink-0 ${newsTagColor[item.tag] || 'bg-gray-500'}`}>
+                          {item.tag}
+                        </span>
+                        <span className="text-sm text-gray-700 leading-relaxed group-hover:underline">{item.title}</span>
+                      </a>
+                    ))}
+                    {filteredNews.length === 0 && (
+                      <div className="px-6 py-10 text-center text-sm text-gray-400">該当するニュースはありません。</div>
+                    )}
+                  </div>
+                )}
+
+                {/* ページネーション */}
+                {!isLoading && totalPages > 1 && (
+                  <div className="flex items-center justify-center gap-2 mt-10">
+                    <button
+                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                      disabled={currentPage === 1}
+                      className="w-9 h-9 flex items-center justify-center border border-gray-200 text-gray-500 disabled:opacity-30 hover:border-[#9b0000] hover:text-[#9b0000] transition-colors"
+                      aria-label="前のページ"
+                    >
+                      &lsaquo;
+                    </button>
+
+                    {getPageNumbers(currentPage, totalPages).map((p, i) => (
+                      p === '...' ? (
+                        <span key={i} className="w-9 h-9 flex items-center justify-center text-gray-400 text-sm">...</span>
+                      ) : (
+                        <button
+                          key={i}
+                          onClick={() => setCurrentPage(p)}
+                          className={`w-9 h-9 flex items-center justify-center text-sm font-bold border transition-colors ${
+                            p === currentPage
+                              ? 'bg-gray-900 text-white border-gray-900'
+                              : 'bg-white text-gray-600 border-gray-200 hover:border-[#9b0000] hover:text-[#9b0000]'
+                          }`}
+                        >
+                          {p}
+                        </button>
+                      )
+                    ))}
+
+                    <button
+                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                      disabled={currentPage === totalPages}
+                      className="w-9 h-9 flex items-center justify-center border border-gray-200 text-gray-500 disabled:opacity-30 hover:border-[#9b0000] hover:text-[#9b0000] transition-colors"
+                      aria-label="次のページ"
+                    >
+                      &rsaquo;
+                    </button>
+                  </div>
+                )}
+              </React.Fragment>
+            )}
+          </main>
+
+          {/* Footer */}
+          <footer className="py-8 border-t border-gray-200 px-4 bg-white mt-auto w-full">
+            <div className="max-w-6xl mx-auto text-center md:text-left">
+              <p className="text-sm text-gray-400">© 2026 Murase Seminar, Waseda University.</p>
+            </div>
+          </footer>
+
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

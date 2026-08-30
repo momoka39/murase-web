@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>学生募集 | 村瀬研究室</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <script src="https://unpkg.com/@babel/standalone@7.22.20/babel.min.js"></script>
+
+  <style>
+    html { scroll-behavior: smooth; }
+  </style>
+  <link rel="shortcut icon" href="favicon_io/favicon.ico">
+  <link rel="apple-touch-icon" href="favicon_io/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="favicon_io/android-chrome-192x192.png">
+</head>
+<body class="bg-white text-gray-800 font-sans">
+  
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const primaryColor = '#9b0000';
+
+    const IconMenu = ({ size, color }) => (<svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>);
+    const IconClose = ({ size, color }) => (<svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>);
+
+    const IconChevronDown = ({ size, color }) => (<svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>);
+
+    const IconCheck = ({ size, color }) => (<svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>);
+
+    const IconMail = ({ size, color }) => (<svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>);
+    const IconMapPin = ({ size, color }) => (<svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>);
+
+    const SectionHeader = ({ subtitle, title }) => (
+      <div className="mb-8">
+        <p className="text-sm font-bold tracking-widest uppercase mb-3" style={{ color: primaryColor }}>
+          {subtitle}
+        </p>
+        <h2 className="text-4xl font-serif text-gray-900">{title}</h2>
+      </div>
+    );
+
+    const idealTraits = [
+      'データや理論を使って、物事の背景にある仕組みを理解したい人',
+      '組織・チーム・人の行動に関心がある人',
+      '自ら課題を見つけ、主体的に研究を進められる人',
+      '企業との共同研究など、実社会との接点を大事にしたい人',
+    ];
+
+    const applySteps = [
+      { step: '01', title: '研究室説明会に参加', description: '毎学期開催している説明会で、研究内容やゼミの雰囲気をご確認いただけます。' },
+      { step: '02', title: '個別相談・面談', description: 'メールでお問い合わせのうえ、個別に研究内容や進路についてご相談いただけます。' },
+      { step: '03', title: '選考・配属', description: '学部のゼミ選考、または大学院入試の各プロセスに沿ってご案内します。' },
+    ];
+
+    function App() {
+      const [isScrolled, setIsScrolled] = useState(false);
+      const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+      useEffect(() => {
+        const handleScroll = () => {
+          setIsScrolled(window.scrollY > 20);
+        };
+        window.addEventListener('scroll', handleScroll);
+        window.scrollTo(0, 0);
+        return () => window.removeEventListener('scroll', handleScroll);
+      }, []);
+
+      useEffect(() => {
+        const handleResize = () => {
+          if (window.innerWidth >= 768) setIsMenuOpen(false);
+        };
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+      }, []);
+
+      const currentPage = 'students';
+
+      const navigateTo = (url) => {
+        window.location.href = url;
+      };
+
+      return (
+        <div className="font-sans text-gray-800 bg-white min-h-screen flex flex-col">
+          
+          {/* Header */}
+          <nav 
+            id="navbar" 
+            className={`fixed w-full z-50 transition-all duration-500 px-6 ${
+              isScrolled 
+                ? 'bg-white py-4 shadow-md' 
+                : 'bg-white/90 backdrop-blur-sm py-6 border-b border-gray-100'
+            }`}
+          >
+            <div className="max-w-7xl mx-auto flex justify-between items-center">
+              <div 
+                className="flex items-center gap-3 cursor-pointer"
+                onClick={() => navigateTo('index.html')}
+              >
+                <img 
+                  src="imgs/favicon.jpg" 
+                  alt="Logo" 
+                  className="w-12 h-12 rounded-full bg-white shadow-sm border border-slate-100" 
+                />
+                <div className="flex flex-col leading-none">
+                  <span className="font-bold text-xl tracking-tight text-gray-900">
+                    村瀬研究室
+                  </span>
+                  <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-gray-500 mt-1">
+                    Waseda.soc
+                  </span>
+                </div>    
+              </div>
+              
+              <div className="hidden md:flex items-center gap-10 relative h-full">
+                <button onClick={() => navigateTo('about.html')} className={`text-sm font-bold tracking-widest transition-colors py-2 ${currentPage === 'about' ? 'text-[#9b0000]' : 'text-gray-500 hover:text-[#9b0000]'}`}>
+                  About
+                </button>
+                <button onClick={() => navigateTo('news.html')} className={`text-sm font-bold tracking-widest transition-colors py-2 ${currentPage === 'news' ? 'text-[#9b0000]' : 'text-gray-500 hover:text-[#9b0000]'}`}>
+                  ニュース
+                </button>
+
+                <div className="relative group h-full flex items-center">
+                  <button className={`flex items-center gap-1 text-sm font-bold tracking-widest transition-colors py-2 ${currentPage === 'research' || currentPage === 'research-projects' ? 'text-[#9b0000]' : 'text-gray-500 hover:text-[#9b0000]'}`}>
+                    Research
+                    <IconChevronDown size={14} color="currentColor" />
+                  </button>
+                  <div className="absolute top-full left-1/2 -translate-x-1/2 pt-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                    <div className="bg-white border border-gray-100 shadow-xl rounded-md overflow-hidden w-56">
+                      <button onClick={() => navigateTo('research.html')} className="w-full text-left px-5 py-3 text-sm text-gray-700 hover:bg-gray-50 hover:text-[#9b0000] border-b border-gray-100 transition-colors">
+                        研究領域
+                      </button>
+                      <button onClick={() => navigateTo('research-projects.html')} className="w-full text-left px-5 py-3 text-sm text-gray-700 hover:bg-gray-50 hover:text-[#9b0000] transition-colors">
+                        学術的研究プロジェクト
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <button onClick={() => navigateTo('corporate.html')} className={`text-sm font-bold tracking-widest transition-colors py-2 ${currentPage === 'corporate' ? 'text-[#9b0000]' : 'text-gray-500 hover:text-[#9b0000]'}`}>
+                  社会連携
+                </button>
+                <button onClick={() => navigateTo('people.html')} className={`text-sm font-bold tracking-widest transition-colors py-2 ${currentPage === 'people' ? 'text-[#9b0000]' : 'text-gray-500 hover:text-[#9b0000]'}`}>
+                  メンバー
+                </button>
+
+                <button 
+                  onClick={() => navigateTo('students.html')}
+                  className="px-5 py-2 rounded-full text-xs font-bold tracking-widest transition-all shadow-md bg-[#9b0000] text-white hover:bg-red-900 ml-2"
+                >
+                  学生募集
+                </button>
+              </div>
+
+              {/* ハンバーガーボタン(モバイルのみ表示) */}
+              <button
+                className="md:hidden flex items-center justify-center w-10 h-10 text-gray-700"
+                onClick={() => setIsMenuOpen((prev) => !prev)}
+                aria-label="メニューを開閉する"
+              >
+                {isMenuOpen ? <IconClose size={26} color="#374151" /> : <IconMenu size={26} color="#374151" />}
+              </button>
+            </div>
+
+            {/* モバイルメニュー(開閉式) */}
+            {isMenuOpen && (
+              <div className="md:hidden max-w-7xl mx-auto mt-4 pb-4 border-t border-gray-100">
+                <div className="flex flex-col pt-4 gap-1">
+                  <button onClick={() => { setIsMenuOpen(false); navigateTo('about.html'); }} className={`text-left text-sm font-bold tracking-widest py-3 px-2 ${currentPage === 'about' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'}`}>
+                    About
+                  </button>
+                  <button onClick={() => { setIsMenuOpen(false); navigateTo('news.html'); }} className={`text-left text-sm font-bold tracking-widest py-3 px-2 ${currentPage === 'news' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'}`}>
+                    ニュース
+                  </button>
+
+                  <div className="text-xs font-bold tracking-widest text-gray-400 pt-2 pb-1 px-2 uppercase">Research</div>
+                  <button onClick={() => { setIsMenuOpen(false); navigateTo('research.html'); }} className={`text-left text-sm font-bold tracking-widest py-2 px-4 ${currentPage === 'research' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'}`}>
+                    研究領域
+                  </button>
+                  <button onClick={() => { setIsMenuOpen(false); navigateTo('research-projects.html'); }} className={`text-left text-sm font-bold tracking-widest py-2 px-4 mb-1 ${currentPage === 'research-projects' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'}`}>
+                    学術的研究プロジェクト
+                  </button>
+
+                  <button onClick={() => { setIsMenuOpen(false); navigateTo('corporate.html'); }} className={`text-left text-sm font-bold tracking-widest py-3 px-2 ${currentPage === 'corporate' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'}`}>
+                    社会連携
+                  </button>
+                  <button onClick={() => { setIsMenuOpen(false); navigateTo('people.html'); }} className={`text-left text-sm font-bold tracking-widest py-3 px-2 ${currentPage === 'people' ? 'text-[#9b0000]' : 'text-gray-600 hover:text-[#9b0000]'}`}>
+                    メンバー
+                  </button>
+
+                  <button
+                    onClick={() => { setIsMenuOpen(false); navigateTo('students.html'); }}
+                    className="mt-2 px-5 py-3 rounded-full text-xs font-bold tracking-widest text-center shadow-md bg-[#9b0000] text-white hover:bg-red-900"
+                  >
+                    学生募集
+                  </button>
+                </div>
+              </div>
+            )}
+          </nav>
+
+          {/* メインコンテンツ */}
+          <main className="pt-32 pb-24 flex-grow w-full">
+
+            <div className="px-4 max-w-5xl mx-auto mb-4">
+              <p className="text-sm font-bold tracking-widest uppercase mb-3" style={{ color: primaryColor }}>Join Us</p>
+              <h2 className="text-4xl font-serif text-gray-900">学生募集</h2>
+            </div>
+
+            {/* 研究活動・共同研究活動の全体説明 */}
+            <section className="bg-white py-16 px-4">
+              <div className="max-w-5xl mx-auto">
+                <h3 className="text-xl font-bold text-gray-900 mb-4">村瀬ゼミについて</h3>
+                <p className="text-gray-700 leading-relaxed mb-6">
+                  村瀬ゼミでは、組織行動論を軸に、リーダーシップ・モチベーション・チームワークに関する研究に取り組んでいます。学術的な理論・分析手法を学びながら、企業との共同研究を通じて実際の組織データに触れられることが大きな特徴です。学部生・大学院生ともに、自らテーマを設定し、調査設計から分析・発表までを一貫して経験できる環境を整えています。
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {[1, 2, 3].map((n) => (
+                    <div key={n} className="w-full h-48 bg-gray-100 border border-gray-200 flex items-center justify-center">
+                      <p className="text-gray-400 text-sm">写真{n}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* 求めるゼミ生のイメージ */}
+            <section className="bg-gray-100 py-16 px-4">
+              <div className="max-w-5xl mx-auto">
+                <h3 className="text-xl font-bold text-gray-900 mb-6">求める学生像</h3>
+                <div className="bg-white border border-gray-200 divide-y divide-gray-100">
+                  {idealTraits.map((trait, index) => (
+                    <div key={index} className="flex items-start gap-4 px-6 py-5">
+                      <div className="mt-0.5 flex-shrink-0">
+                        <IconCheck size={18} color={primaryColor} />
+                      </div>
+                      <p className="text-gray-700 leading-relaxed">{trait}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* 応募方法・選考プロセス */}
+            <section className="bg-white py-16 px-4">
+              <div className="max-w-5xl mx-auto">
+                <h3 className="text-xl font-bold text-gray-900 mb-6">応募までの流れ</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {applySteps.map((item, index) => (
+                    <div key={index} className="p-6 bg-gray-100 border border-gray-100">
+                      <span className="text-2xl font-bold" style={{ color: primaryColor }}>{item.step}</span>
+                      <h4 className="text-base font-bold text-gray-900 mt-2 mb-2">{item.title}</h4>
+                      <p className="text-sm text-gray-600 leading-relaxed">{item.description}</p>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-sm text-gray-500 mt-6">
+                  詳しくは
+                  <a
+                    href="https://www.waseda.jp/fcom/soc/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold hover:underline mx-1"
+                    style={{ color: primaryColor }}
+                  >
+                    早稲田大学商学部の公式サイト
+                  </a>
+                  をご覧ください。
+                </p>
+              </div>
+            </section>
+
+            {/* Contact */}
+            <section id="contact" className="py-16 px-4">
+              <div className="max-w-5xl mx-auto">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-16">
+                <div>
+                  <SectionHeader subtitle="Get In Touch" title="Contact" />
+                  <p className="text-gray-600 mb-10 leading-relaxed">
+                    ご質問・ご相談はお気軽にご連絡ください。
+                  </p>
+
+                  <div className="space-y-6">
+                    <div className="flex items-start">
+                      <div className="mt-1 mr-4 flex-shrink-0">
+                        <IconMail size={20} color={primaryColor} />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-gray-500 mb-1">Email</p>
+                        <a href="mailto:murase-lab@waseda.jp" className="text-gray-900 hover:underline">
+                          murase@waseda.jp
+                        </a>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start">
+                      <div className="mt-1 mr-4 flex-shrink-0">
+                        <IconMapPin size={20} color={primaryColor} />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-gray-500 mb-1">Address</p>
+                        <p className="text-gray-900 leading-relaxed">
+                          〒169-8050<br />
+                          東京都新宿区戸塚町1-104<br />
+                          早稲田大学 早稲田キャンパス 11号館
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-center">
+                  <div className="bg-white border border-gray-200 shadow-sm p-12 text-center w-full max-w-md flex flex-col items-center ml-auto">
+                    <div className="mb-4">
+                      <IconMapPin size={32} color={primaryColor} />
+                    </div>
+                    <p className="text-gray-800 font-medium mb-2">早稲田大学 早稲田キャンパス</p>
+                    <p className="text-sm text-gray-500 mb-8">東京メトロ東西線「早稲田」駅から徒歩10分</p>
+                    <a
+                      href="https://www.google.com/maps/place/%E6%97%A9%E7%A8%B2%E7%94%B0%E5%A4%A7%E5%AD%A6+11%E5%8F%B7%E9%A4%A8/@35.7092224,139.7140321,17z/data=!3m2!4b1!5s0x60188d1b82b0c737:0x41df83de3a74e86e!4m6!3m5!1s0x60188d1b9c955555:0x1e6f66267ffe4878!8m2!3d35.7092181!4d139.718903!16s%2Fg%2F11dzsnv4rj?entry=ttu&g_ep=EgoyMDI2MDYxMC4wIKXMDSoASAFQAw%3D%3D"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-8 py-3 text-white font-medium hover:bg-red-900 transition-colors shadow-sm inline-block"
+                      style={{ backgroundColor: primaryColor }}
+                    >
+                      Google Maps
+                    </a>
+                  </div>
+                </div>
+              </div>
+              </div>
+            </section>
+          </main>
+
+          {/* Footer */}
+          <footer className="py-8 border-t border-gray-200 px-4 bg-white mt-auto w-full">
+            <div className="max-w-6xl mx-auto text-center md:text-left">
+              <p className="text-sm text-gray-400">© 2026 Murase Seminar, Waseda University.</p>
+            </div>
+          </footer>
+
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
